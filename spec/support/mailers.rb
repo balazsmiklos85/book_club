@@ -12,9 +12,9 @@
 RSpec.configure do |config|
   config.prepend_before :each, :mailers do
     Hanami.app.with_slices.each do |slice|
-      next unless slice.key?("mailers.delivery_method")
+      next unless slice.key?('mailers.delivery_method')
 
-      slice["mailers.delivery_method"].clear
+      slice['mailers.delivery_method'].clear
     end
   end
 end

@@ -1,7 +1,7 @@
 # auto_register: false
 # frozen_string_literal: true
 
-require "hanami/mailer"
+require 'hanami/mailer'
 
 module BookClub
   class Mailer < Hanami::Mailer
