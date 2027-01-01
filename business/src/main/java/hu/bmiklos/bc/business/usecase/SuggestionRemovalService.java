@@ -28,7 +28,7 @@ public class SuggestionRemovalService {
 
   private void deleteSuggestion(User user, Suggestion suggestion) {
     Member suggester = suggestion.getSuggester();
-    if (isNull(suggester) || !suggester.isSameAs(user)) {
+    if (!user.isAdmin() && (isNull(suggester) || !suggester.isSameAs(user))) {
       throw new DifferentUserException();
     }
     suggestionRepository.delete(suggestion);

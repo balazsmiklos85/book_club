@@ -124,6 +124,52 @@ class SuggestionRemovalServiceTest {
   }
 
   @Test
+  void removeSuggestionShouldDeleteSuggestionWhenUserIsAdmin() {
+    var suggestionId = UUID.randomUUID();
+    var userId = UUID.randomUUID();
+    var adminId = UUID.randomUUID();
+    var suggester = new ShallowUser(userId, OTHER_USER, false, -2, List.of());
+    var book =
+        new Book(
+            UUID.randomUUID(),
+            "Test Author",
+            "Test Title",
+            "test://url.hu",
+            ignored -> null,
+            ignored -> null);
+    var suggestion =
+        new Suggestion(suggestionId, Instant.now(), "Test suggestion", suggester, book);
+    var admin = new User(adminId, USER_NAME, true, -1);
+
+    when(suggestionRepository.findById(suggestionId)).thenReturn(Optional.of(suggestion));
+
+    suggestionRemovalService.removeSuggestion(admin, suggestionId);
+
+    verify(suggestionRepository).delete(suggestion);
+  }
+
+  @Test
+  void removeSuggestionShouldDeleteSuggestionWithNullSuggesterWhenUserIsAdmin() {
+    var suggestionId = UUID.randomUUID();
+    var admin = new User(UUID.randomUUID(), USER_NAME, true, -1);
+    var book =
+        new Book(
+            UUID.randomUUID(),
+            "Test Author",
+            "Test Title",
+            "test://url.hu",
+            ignored -> null,
+            ignored -> null);
+    var suggestion = new Suggestion(suggestionId, Instant.now(), "Test suggestion", null, book);
+
+    when(suggestionRepository.findById(suggestionId)).thenReturn(Optional.of(suggestion));
+
+    suggestionRemovalService.removeSuggestion(admin, suggestionId);
+
+    verify(suggestionRepository).delete(suggestion);
+  }
+
+  @Test
   void removeSuggestion_deletesLegacySuggestionWhenIdIsBookId() {
     var bookId = givenABookWithLegacyRecommender();
     var user = givenAUser();

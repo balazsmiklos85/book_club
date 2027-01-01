@@ -89,19 +89,31 @@ public class SuggestionServiceImpl extends AuthenticatedService implements Sugge
     if (storedSuggestion.isPresent()) {
       Suggestion suggestion = storedSuggestion.get();
       suggestion.setDescription(suggestionData.getDescription());
-      suggestionRepository.saveAndFlush(storedSuggestion.get());
+      suggestionRepository.saveAndFlush(suggestion);
+      Book book = suggestion.getBook();
+      if (book == null && suggestion.getBookId() != null) {
+        book = bookRepository.findById(suggestion.getBookId()).orElse(null);
+      }
+      if (book != null) {
+        updateBookDetails(book, suggestionData);
+        bookRepository.save(book);
+      }
     } else {
       UUID bookId = UUID.fromString(suggestionData.getBookId());
       Optional<Book> storedBook = bookRepository.findById(bookId);
       if (storedBook.isPresent()) {
         Book book = storedBook.get();
         User bookRecommender = book.getRecommender();
-        if (activeUserService.isCurrentUser(bookRecommender.getId())
+        UUID recommenderId = bookRecommender != null ? bookRecommender.getId() : null;
+        if (activeUserService.isAdmin()
+            || activeUserService.isCurrentUser(recommenderId)
             || activeUserService.isCurrentUser(book.getRecommenderExternalId())) {
+          UUID suggesterId = recommenderId != null ? recommenderId : getUserId();
           var suggestion =
               new Suggestion(
-                  bookId, getUserId(), book.getRecommendedAt(), suggestionData.getDescription());
+                  bookId, suggesterId, book.getRecommendedAt(), suggestionData.getDescription());
           suggestionRepository.saveAndFlush(suggestion);
+          updateBookDetails(book, suggestionData);
           book.setRecommender(null);
           book.setRecommendedAt(null);
           book.setRecommenderExternalId(null);
@@ -114,6 +126,18 @@ public class SuggestionServiceImpl extends AuthenticatedService implements Sugge
       } else {
         throw new EntityNotFoundException("Previous suggestion not found.");
       }
+    }
+  }
+
+  private void updateBookDetails(Book book, SuggestionFormData suggestionData) {
+    if (suggestionData.getAuthor() != null) {
+      book.setAuthor(suggestionData.getAuthor());
+    }
+    if (suggestionData.getTitle() != null) {
+      book.setTitle(suggestionData.getTitle());
+    }
+    if (suggestionData.getUrl() != null) {
+      book.setUrl(suggestionData.getUrl());
     }
   }
 

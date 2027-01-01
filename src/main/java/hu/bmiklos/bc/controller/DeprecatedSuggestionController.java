@@ -50,7 +50,10 @@ public class DeprecatedSuggestionController {
         new SuggestionDtoToSuggestionFormDataConverter(id).convert(bookAndSuggestion);
     UUID suggesterId = suggestion.map(SuggestionDto::getSuggester).map(UserDto::getId).orElse(null);
     String viewName =
-        "suggestion/" + (activeUserService.isCurrentUser(suggesterId) ? "edit" : "show");
+        "suggestion/"
+            + (activeUserService.isCurrentUser(suggesterId) || activeUserService.isAdmin()
+                ? "edit"
+                : "show");
     return new ModelAndView(viewName, "suggestion", suggestionData);
   }
 
@@ -58,8 +61,12 @@ public class DeprecatedSuggestionController {
   public ModelAndView updateSuggestion(
       @PathVariable UUID id, @ModelAttribute SuggestionFormData suggestionData) {
     SuggestionDto suggestion = suggestionService.getSuggestion(id);
+    if (suggestion == null) {
+      throw new IllegalArgumentException("No suggestion found with ID " + id);
+    }
 
-    if (!activeUserService.isCurrentUser(suggestion.getSuggester().getId())) {
+    UUID suggesterId = suggestion.getSuggester() != null ? suggestion.getSuggester().getId() : null;
+    if (!activeUserService.isAdmin() && !activeUserService.isCurrentUser(suggesterId)) {
       throw new IllegalArgumentException("You can only edit your own suggestions.");
     }
 

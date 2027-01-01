@@ -24,7 +24,7 @@
 						<span th:text="#{field.recommender} + ': '"></span>
 						<a th:text="${suggestion.name}" th:href="@{'/suggestion/' + ${suggestion.id}}"></a>
 					</span>
-					<form th:action="@{'/suggestion/' + ${suggestion.id} + '/deletion'}" method="post" style="display: inline;" th:if="${suggestion.isOfUser}">
+					<form th:action="@{'/suggestion/' + (${suggestion.id == null} ? ${book.id} : ${suggestion.id}) + '/deletion'}" method="post" style="display: inline;" th:if="${suggestion.isOfUser || isAdmin}">
 						<input type="hidden" name="method" value="delete" />
 						<button type="submit" th:text="'🗑️' + #{suggestion.delete}"></button>
 					</form>
